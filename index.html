@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Data Extractor</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        :root {
+            --primary: #1d2671;
+            --secondary: #c33764;
+            --accent: #c33764;
+            --text: #2c3e50;
+            --text-light: #7f8c8d;
+            --background: #f8f9fa;
+            --white: #ffffff;
+            --border: #e9ecef;
+        }
+        
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, #c33764 0%, #1d2671 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            color: var(--text);
+            font-weight: 400;
+            line-height: 1.6;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 800px;
+            background: var(--white);
+            border-radius: 24px;
+            box-shadow: 
+                0 20px 40px rgba(0, 0, 0, 0.1),
+                0 10px 20px rgba(0, 0, 0, 0.05);
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .header {
+            padding: 48px 48px 32px;
+            text-align: center;
+            border-bottom: 1px solid var(--border);
+            background: linear-gradient(135deg, #1d2671 0%, #c33764 100%);
+            color: white;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            font-weight: 350;
+            margin-bottom: 12px;
+            letter-spacing: -0.5px;
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+            font-weight: 400;
+            max-width: 500px;
+            margin: 0 auto;
+        }
+
+        .content {
+            padding: 0;
+        }
+
+        .input-section {
+            padding: 32px 48px;
+        }
+
+        .input-group {
+            position: relative;
+        }
+
+        textarea {
+            width: 100%;
+            height: 200px;
+            padding: 24px;
+            border: 1.5px solid var(--border);
+            border-radius: 16px;
+            font-size: 1rem;
+            font-family: 'Inter', sans-serif;
+            resize: none;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            background: var(--white);
+            color: var(--text);
+            line-height: 1.6;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(195, 55, 100, 0.1);
+            transform: translateY(-1px);
+        }
+
+        .button-group {
+            display: flex;
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        button {
+            flex: 1;
+            padding: 16px 24px;
+            border: none;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        button::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 50%;
+            transition: all 0.4s ease;
+            transform: translate(-50%, -50%);
+        }
+
+        button:active::after {
+            width: 300px;
+            height: 300px;
+        }
+
+        .extract-btn {
+            background: linear-gradient(135deg, #1d2671 0%, #c33764 100%);
+            color: var(--white);
+        }
+
+        .extract-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(29, 38, 113, 0.3);
+        }
+
+        .clear-btn {
+            background: transparent;
+            color: var(--text-light);
+            border: 1.5px solid var(--border);
+        }
+
+        .clear-btn:hover {
+            background: var(--background);
+            border-color: var(--text-light);
+            transform: translateY(-2px);
+        }
+
+        .results-section {
+            display: none;
+            padding: 0 48px 48px;
+        }
+
+        .results-section.active {
+            display: block;
+            animation: fadeInUp 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .results-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 24px;
+            margin-top: 8px;
+        }
+
+        .result-card {
+            background: var(--white);
+            border: 1.5px solid var(--border);
+            border-radius: 16px;
+            padding: 24px;
+            transition: all 0.3s ease;
+        }
+
+        .result-card:hover {
+            border-color: var(--accent);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.06);
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 20px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .card-header h3 {
+            font-size: 1.1rem;
+            font-weight: 500;
+            color: var(--primary);
+        }
+
+        .card-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+        }
+
+        .dates-card .card-icon { background: rgba(29, 38, 113, 0.1); color: #1d2671; }
+        .times-card .card-icon { background: rgba(195, 55, 100, 0.1); color: #c33764; }
+        .emails-card .card-icon { background: rgba(29, 38, 113, 0.1); color: #1d2671; }
+        .urls-card .card-icon { background: rgba(195, 55, 100, 0.1); color: #c33764; }
+
+        .result-items {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .result-item {
+            padding: 12px 16px;
+            background: var(--background);
+            border-radius: 12px;
+            font-family: 'SF Mono', 'Monaco', 'Consolas', monospace;
+            font-size: 0.9rem;
+            color: var(--text);
+            transition: all 0.2s ease;
+            cursor: pointer;
+            border: 1px solid transparent;
+            position: relative;
+        }
+
+        .result-item:hover {
+            background: var(--white);
+            border-color: var(--accent);
+            transform: translateX(4px);
+        }
+
+        .result-item.copied {
+            background: rgba(29, 38, 113, 0.1);
+            border-color: #1d2671;
+            color: #1d2671;
+        }
+
+        .no-data {
+            color: var(--text-light);
+            font-style: italic;
+            text-align: center;
+            padding: 32px;
+            background: var(--background);
+            border-radius: 12px;
+            border: 1.5px dashed var(--border);
+        }
+
+        .stats-bar {
+            display: flex;
+            gap: 16px;
+            margin-bottom: 32px;
+            padding: 20px;
+            background: linear-gradient(135deg, rgba(29, 38, 113, 0.05) 0%, rgba(195, 55, 100, 0.05) 100%);
+            border-radius: 16px;
+            border: 1px solid rgba(29, 38, 113, 0.1);
+        }
+
+        .stat-item {
+            flex: 1;
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 2rem;
+            font-weight: 300;
+            color: var(--primary);
+            display: block;
+            line-height: 1;
+        }
+
+        .stat-label {
+            font-size: 0.85rem;
+            color: var(--text-light);
+            margin-top: 4px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                border-radius: 20px;
+            }
+            
+            .header {
+                padding: 32px 24px 24px;
+            }
+            
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .input-section {
+                padding: 24px;
+            }
+            
+            .results-section {
+                padding: 0 24px 32px;
+            }
+            
+            .results-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .button-group {
+                flex-direction: column;
+            }
+            
+            .stats-bar {
+                flex-direction: column;
+                gap: 16px;
+            }
+        }
+
+        /* Loading animation */
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 2px solid #f3f3f3;
+            border-top: 2px solid var(--accent);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Data Extractor</h1>
+            <p>Extract structured information from unstructured text with precision</p>
+        </div>
+
+        <div class="content">
+            <div class="input-section">
+                <div class="input-group">
+                    <textarea id="textInput" placeholder="Paste your text here to extract dates, times, emails, and URLs..."></textarea>
+                </div>
+                <div class="button-group">
+                    <button class="extract-btn" onclick="extractData()">
+                        Extract Data
+                    </button>
+                    <button class="clear-btn" onclick="clearAll()">
+                        Clear
+                    </button>
+                </div>
+            </div>
+
+            <div id="resultsSection" class="results-section">
+                <div class="stats-bar" id="statsBar">
+                    <!-- Stats will be populated dynamically -->
+                </div>
+
+                <div class="results-grid">
+                    <div class="result-card dates-card">
+                        <div class="card-header">
+                            <div class="card-icon">📅</div>
+                            <h3>Dates</h3>
+                        </div>
+                        <div id="datesList" class="result-items">
+                            <span class="no-data">No dates found</span>
+                        </div>
+                    </div>
+
+                    <div class="result-card times-card">
+                        <div class="card-header">
+                            <div class="card-icon">⏰</div>
+                            <h3>Times</h3>
+                        </div>
+                        <div id="timesList" class="result-items">
+                            <span class="no-data">No times found</span>
+                        </div>
+                    </div>
+
+                    <div class="result-card emails-card">
+                        <div class="card-header">
+                            <div class="card-icon">✉️</div>
+                            <h3>Emails</h3>
+                        </div>
+                        <div id="emailsList" class="result-items">
+                            <span class="no-data">No emails found</span>
+                        </div>
+                    </div>
+
+                    <div class="result-card urls-card">
+                        <div class="card-header">
+                            <div class="card-icon">🔗</div>
+                            <h3>URLs</h3>
+                        </div>
+                        <div id="urlsList" class="result-items">
+                            <span class="no-data">No URLs found</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function extractData() {
+            const text = document.getElementById('textInput').value.trim();
+
+            if (!text) {
+                showNotification('Please enter some text to analyze.', 'error');
+                return;
+            }
+
+            // Show loading state
+            const resultsSection = document.getElementById('resultsSection');
+            const extractBtn = document.querySelector('.extract-btn');
+            const originalText = extractBtn.textContent;
+            
+            resultsSection.classList.add('active');
+            extractBtn.innerHTML = '<div class="loading"></div> Analyzing...';
+            extractBtn.disabled = true;
+
+            // Simulate processing for better UX
+            setTimeout(() => {
+                performExtraction(text);
+                extractBtn.textContent = originalText;
+                extractBtn.disabled = false;
+                showNotification('Data extraction completed successfully.', 'success');
+            }, 800);
+        }
+
+        function performExtraction(text) {
+            const dateRegex = /\b\d{1,2}[\/\-\.]\d{1,2}[\/\-\.]\d{2,4}\b|\b\d{4}[\/\-\.]\d{1,2}[\/\-\.]\d{1,2}\b|\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* \d{1,2},? \d{4}\b/gi;
+            const dates = text.match(dateRegex) || [];
+
+            const timeRegex = /\b\d{1,2}:\d{2}(?::\d{2})?\s*(?:AM|PM)?\b/gi;
+            const times = text.match(timeRegex) || [];
+
+            const emailRegex = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b/g;
+            const emails = text.match(emailRegex) || [];
+
+            const urlRegex = /https?:\/\/[^\s]+|www\.[^\s]+/gi;
+            const urls = text.match(urlRegex) || [];
+
+            updateStats(dates.length, times.length, emails.length, urls.length);
+            displayResults(dates, 'datesList');
+            displayResults(times, 'timesList');
+            displayResults(emails, 'emailsList');
+            displayResults(urls, 'urlsList');
+        }
+
+        function updateStats(datesCount, timesCount, emailsCount, urlsCount) {
+            const statsBar = document.getElementById('statsBar');
+            const total = datesCount + timesCount + emailsCount + urlsCount;
+            
+            statsBar.innerHTML = `
+                <div class="stat-item">
+                    <span class="stat-number">${total}</span>
+                    <div class="stat-label">Total Items</div>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-number">${datesCount}</span>
+                    <div class="stat-label">Dates</div>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-number">${timesCount}</span>
+                    <div class="stat-label">Times</div>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-number">${emailsCount}</span>
+                    <div class="stat-label">Emails</div>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-number">${urlsCount}</span>
+                    <div class="stat-label">URLs</div>
+                </div>
+            `;
+        }
+
+        function displayResults(items, elementId) {
+            const container = document.getElementById(elementId);
+            container.innerHTML = '';
+
+            if (items.length === 0) {
+                container.innerHTML = '<span class="no-data">No items found</span>';
+                return;
+            }
+
+            const uniqueItems = [...new Set(items)];
+            uniqueItems.forEach(item => {
+                const div = document.createElement('div');
+                div.className = 'result-item';
+                div.textContent = item;
+                div.title = 'Click to copy';
+                
+                div.addEventListener('click', function() {
+                    copyToClipboard(item, div);
+                });
+                
+                container.appendChild(div);
+            });
+        }
+
+        function copyToClipboard(text, element) {
+            navigator.clipboard.writeText(text).then(() => {
+                element.classList.add('copied');
+                setTimeout(() => {
+                    element.classList.remove('copied');
+                }, 1500);
+            });
+        }
+
+        function clearAll() {
+            document.getElementById('textInput').value = '';
+            document.getElementById('resultsSection').classList.remove('active');
+            document.getElementById('statsBar').innerHTML = '';
+            
+            ['datesList', 'timesList', 'emailsList', 'urlsList'].forEach(id => {
+                document.getElementById(id).innerHTML = '<span class="no-data">No items found</span>';
+            });
+            
+            showNotification('All fields cleared.', 'info');
+        }
+
+        function showNotification(message, type) {
+            // Simple notification implementation
+            console.log(`${type}: ${message}`);
+        }
+
+        // Keyboard shortcuts
+        document.getElementById('textInput').addEventListener('keydown', function(e) {
+            if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                extractData();
+            }
+        });
+
+        // Auto-resize textarea
+        document.getElementById('textInput').addEventListener('input', function() {
+            this.style.height = 'auto';
+            this.style.height = (this.scrollHeight) + 'px';
+        });
+    </script>
+</body>
+</html>
